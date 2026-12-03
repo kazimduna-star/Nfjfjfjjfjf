@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MBV Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#100d1e;--ink2:#1a1631;--line:#322b57;--tx:#f2eefc;--mut:#9d94c4;--pink:#ff7eb6;--cyan:#5ee7ff;--bad:#ff6b7a}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;color:var(--tx);font:16px/1.55 Manrope,-apple-system,system-ui,sans-serif;
+ background:radial-gradient(900px 500px at 85% -10%,#3a1d5c55,transparent 60%),var(--ink);
+ padding:env(safe-area-inset-top) 16px calc(40px + env(safe-area-inset-bottom));min-height:100vh}
+main{max-width:820px;margin:0 auto}
+header{padding:34px 0 18px}
+h1{font:700 clamp(34px,9vw,60px)/1.02 Unbounded,sans-serif;margin:0 0 12px;letter-spacing:-.02em;
+ background:linear-gradient(100deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:0;color:var(--mut);max-width:520px}
+h2{font:500 18px Unbounded,sans-serif;margin:0 0 12px}
+section{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+label{display:block;color:var(--mut);font-size:14px;margin:12px 0 5px}
+textarea,input,select{width:100%;background:#0c0919;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;font:16px/1.4 Manrope,sans-serif}
+textarea{min-height:92px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:600 15px Manrope,sans-serif;border:0;border-radius:12px;padding:13px 18px;margin:14px 8px 0 0;cursor:pointer}
+.go{background:linear-gradient(100deg,var(--pink),#ff9a8b);color:#2a0b1c}
+.alt{background:transparent;color:var(--tx);border:1px solid var(--line)}
+button:disabled{opacity:.45}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:22px 6px;margin:0 -4px;
+ background:
+  repeating-linear-gradient(90deg,#0c0919 0 10px,transparent 10px 22px) top/100% 8px no-repeat,
+  repeating-linear-gradient(90deg,#0c0919 0 10px,transparent 10px 22px) bottom/100% 8px no-repeat,#07050f;
+ border-radius:10px;scroll-snap-type:x proximity}
+.empty{color:var(--mut);padding:14px 10px;font-size:14px}
+.fr{flex:0 0 190px;scroll-snap-align:start;border-radius:6px;overflow:hidden;background:#17122d;border:1px solid var(--line)}
+.fr .im{aspect-ratio:16/9;background:#1d1739;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;padding:6px}
+.fr img{width:100%;height:100%;object-fit:cover;display:block}
+.fr .tx{font-size:12px;color:var(--mut);padding:6px 8px;height:50px;overflow:hidden}
+.fr.run .im{color:var(--cyan)}
+.fr.bad .im{color:var(--bad)}
+canvas{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;display:block}
+#status{color:var(--cyan);font-size:14px;min-height:22px;margin-top:10px}
+#log{white-space:pre-wrap;color:var(--mut);font:12px/1.5 ui-monospace,Menlo,monospace;max-height:150px;overflow:auto;margin:10px 0 0}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;color:var(--mut)}
+.chk input{width:auto}
+a{color:var(--cyan)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>MBV Studio</h1>
+  <p>Напиши идею, получи фильм из ИИ-кадров с движением камеры. Бесплатно, прямо в браузере.</p>
+</header>
+
+<section>
+  <h2>Идея</h2>
+  <textarea id="idea" placeholder="Школьник находит в рюкзаке портал в аниме-мир"></textarea>
+  <div class="row">
+    <div><label for="style">Стиль</label>
+      <select id="style">
+        <option value="anime style, vibrant colors, detailed, studio quality">Аниме</option>
+        <option value="cinematic film still, dramatic lighting, 35mm">Кино</option>
+        <option value="3D cartoon, pixar-like, soft lighting">3D мультфильм</option>
+        <option value="watercolor illustration, storybook">Акварель</option>
+      </select></div>
+    <div><label for="count">Сцен</label><input id="count" type="number" value="6" min="2" max="20"></div>
+  </div>
+  <button class="go" id="gen">Придумать сцены</button>
+</section>
+
+<section>
+  <h2>Сцены</h2>
+  <label for="scenes">Одна строка = один кадр. Можно писать свои.</label>
+  <textarea id="scenes" style="min-height:130px"></textarea>
+  <button class="go" id="make">Нарисовать кадры</button>
+  <button class="alt" id="stop">Стоп</button>
+  <div id="status"></div>
+  <div class="strip" id="strip"><div class="empty">Тут появятся кадры</div></div>
+</section>
+
+<section>
+  <h2>Фильм</h2>
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div class="row">
+    <div><label for="dur">Секунд на кадр</label><input id="dur" type="number" value="4" min="2" max="10"></div>
+    <div class="chk"><input type="checkbox" id="voice"><label for="voice" style="margin:0">Озвучка (только просмотр)</label></div>
+  </div>
+  <button class="go" id="play">Смотреть</button>
+  <button class="alt" id="save">Сохранить видео</button>
+  <pre id="log"></pre>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const W = 1280, H = 720, cx = $("#cv").getContext("2d");
+const MODELS = ["flux", "turbo"];      // запасные ИИ: если один занят, берём другой
+const GAP = 16000;                      // бесплатный лимит: 1 картинка за ~15 сек
+let scenes = [], stopFlag = false, lastReq = 0, tainted = false, playing = false, raf = 0;
+
+const ls = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+const log = t => { const l = $("#log"); l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const status = t => $("#status").textContent = t;
+
+$("#idea").value = ls.get("idea", "");
+$("#scenes").value = ls.get("scenes", "");
+const saveText = () => { ls.set("idea", $("#idea").value); ls.set("scenes", $("#scenes").value); };
+
+/* ---------- 1. сценарист ---------- */
+$("#gen").onclick = async () => {
+  const idea = $("#idea").value.trim();
+  if (!idea) { status("Сначала напиши идею."); return; }
+  const n = Math.max(2, Math.min(20, +$("#count").value || 6));
+  $("#gen").disabled = true; status("Придумываю сцены…");
+  const q = `Write exactly ${n} lines. Each line is one vivid English description of a single shot for a short animated film about: ${idea}. Keep the same main character look in every line. No numbering, no extra text.`;
+  try {
+    const r = await fetch("https://text.pollinations.ai/" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const lines = (await r.text()).split("\n").map(x => x.replace(/^\s*[\d\-\.\)\*]+\s*/, "").trim()).filter(Boolean).slice(0, n);
+    if (!lines.length) throw new Error("пустой ответ");
+    $("#scenes").value = lines.join("\n"); saveText(); status("Сцены готовы. Можно поправить и жать «Нарисовать кадры».");
+  } catch (e) {
+    status("Сценарист не ответил (" + e.message + "). Напиши сцены сам, по строке на кадр.");
+  }
+  $("#gen").disabled = false;
+};
+
+/* ---------- 2. художник ---------- */
+function tryLoad(url, cors) {
+  return new Promise((res, rej) => {
+    const i = new Image(); if (cors) i.crossOrigin = "anonymous";
+    const t = setTimeout(() => rej(new Error("таймаут")), 90000);
+    i.onload = () => { clearTimeout(t); res(i); };
+    i.onerror = () => { clearTimeout(t); rej(new Error("не загрузилось")); };
+    i.src = url;
+  });
+}
+async function loadImg(url) {
+  try { return await tryLoad(url, true); }
+  catch { const i = await tryLoad(url, false); tainted = true; return i; }
+}
+async function gap() {
+  while (!stopFlag) {
+    const left = GAP - (Date.now() - lastReq);
+    if (left <= 0) break;
+    status("Жду лимит бесплатного ИИ: " + Math.ceil(left / 1000) + " сек");
+    await sleep(500);
+  }
+  lastReq = Date.now();
+}
+function renderStrip() {
+  const el = $("#strip"); el.textContent = "";
+  if (!scenes.length) { el.innerHTML = '<div class="empty">Тут появятся кадры</div>'; return; }
+  scenes.forEach((s, i) => {
+    const f = document.createElement("div"); f.className = "fr " + s.state;
+    const im = document.createElement("div"); im.className = "im";
+    if (s.img) { const g = document.createElement("img"); g.src = s.img.src; im.appendChild(g); }
+    else im.textContent = s.state === "run" ? "рисую…" : s.state === "bad" ? "не вышло" : "ждёт";
+    const tx = document.createElement("div"); tx.className = "tx"; tx.textContent = (i + 1) + ". " + s.text;
+    f.append(im, tx); el.appendChild(f);
+  });
+}
+$("#make").onclick = async () => {
+  saveText();
+  const lines = $("#scenes").value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (!lines.length) { status("Нет сцен."); return; }
+  const style = $("#style").value;
+  const old = scenes;
+  scenes = lines.map(t => old.find(o => o.text === t && o.img) || { text: t, img: null, state: "wait", seed: Math.floor(Math.random() * 1e6), dir: Math.random() < .5, px: Math.random() * 2 - 1 });
+  stopFlag = false; $("#make").disabled = true; renderStrip();
+  for (const s of scenes) {
+    if (stopFlag) break; if (s.img) continue;
+    s.state = "run"; renderStrip();
+    for (let a = 0; a < MODELS.length * 2 && !s.img && !stopFlag; a++) {
+      const m = MODELS[a % MODELS.length];
+      await gap(); if (stopFlag) break;
+      status("Рисую кадр " + (scenes.indexOf(s) + 1) + " из " + scenes.length + " (" + m + ")");
+      const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(style + ", " + s.text) +
+        "?width=1024&height=576&nologo=true&model=" + m + "&seed=" + (s.seed + a);
+      try { s.img = await loadImg(url); }
+      catch (e) { log("кадр " + (scenes.indexOf(s) + 1) + " / " + m + ": " + e.message + " → пробую другой ИИ"); }
+    }
+    s.state = s.img ? "ok" : "bad"; renderStrip();
+    if (!s.img && !stopFlag) { status("Бесплатные ИИ заняты. Нажми «Нарисовать кадры» позже: готовые кадры сохранятся."); break; }
+  }
+  const done = scenes.filter(s => s.img).length;
+  if (done === scenes.length) status("Готово! Жми «Смотреть».");
+  $("#make").disabled = false;
+};
+$("#stop").onclick = () => { stopFlag = true; status("Остановлено."); };
+
+/* ---------- 3. плеер ---------- */
+function drawImg(s, p, alpha) {
+  const iw = s.img.naturalWidth || 1024, ih = s.img.naturalHeight || 576;
+  const z = s.dir ? 1.04 + .16 * p : 1.2 - .16 * p;
+  const sw = iw / z, sh = ih / z;
+  const sx = (iw - sw) * (.5 + s.px * (p - .5) * .9), sy = (ih - sh) * (.5 + (s.dir ? -1 : 1) * (p - .5) * .6);
+  cx.globalAlpha = alpha; cx.drawImage(s.img, sx, sy, sw, sh, 0, 0, W, H); cx.globalAlpha = 1;
+}
+function caption(text) {
+  cx.font = "600 30px Manrope,sans-serif"; cx.textAlign = "center";
+  const words = text.split(" "), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (cx.measureText(t).width > W - 160) { lines.push(cur); cur = w; } else cur = t; }
+  lines.push(cur); const sh = lines.slice(0, 3), bh = sh.length * 40 + 24;
+  cx.fillStyle = "rgba(10,6,24,.62)"; cx.fillRect(60, H - bh - 36, W - 120, bh);
+  cx.fillStyle = "#fff"; sh.forEach((l, i) => cx.fillText(l, W / 2, H - bh - 36 + 42 + i * 40));
+}
+function startPlay(onEnd) {
+  const list = scenes.filter(s => s.img);
+  if (!list.length) { status("Сначала нарисуй кадры."); return false; }
+  const dur = Math.max(2, +$("#dur").value || 4) * 1000, total = list.length * dur, t0 = performance.now();
+  let spoken = -1; playing = true; $("#play").textContent = "Стоп";
+  const tick = now => {
+    if (!playing) return;
+    const t = now - t0;
+    if (t >= total) { end(); return; }
+    const i = Math.floor(t / dur), p = (t - i * dur) / dur;
+    cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+    drawImg(list[i], p, 1);
+    if (p > .88 && list[i + 1]) drawImg(list[i + 1], 0, (p - .88) / .12);
+    caption(list[i].text);
+    if ($("#voice").checked && spoken !== i && window.speechSynthesis) {
+      spoken = i; speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(list[i].text); u.lang = "en-US"; speechSynthesis.speak(u);
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const end = () => { playing = false; cancelAnimationFrame(raf); if (window.speechSynthesis) speechSynthesis.cancel(); $("#play").textContent = "Смотреть"; onEnd && onEnd(); };
+  startPlay.end = end; raf = requestAnimationFrame(tick); return true;
+}
+$("#play").onclick = () => { if (playing) startPlay.end(); else startPlay(); };
+
+/* ---------- 4. запись видео ---------- */
+$("#save").onclick = () => {
+  if (playing) startPlay.end();
+  if (tainted) { status("Браузер не даёт записать эти кадры. Смотри фильм на экране или запиши экран."); return; }
+  if (!window.MediaRecorder) { status("Этот браузер не умеет записывать видео."); return; }
+  const mime = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find(m => MediaRecorder.isTypeSupported(m));
+  const chunks = [], rec = new MediaRecorder($("#cv").captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : undefined);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const ext = (rec.mimeType || "").includes("mp4") ? "mp4" : "webm";
+    const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "video/webm" }));
+    const a = document.createElement("a"); a.href = url; a.download = "film." + ext; a.textContent = "Скачать film." + ext;
+    status(""); $("#status").appendChild(a); log("Видео записано без звука.");
+  };
+  rec.start(); status("Записываю видео… не закрывай страницу");
+  if (!startPlay(() => rec.stop())) rec.stop();
+};
+</script>
+</body>
+</html>
